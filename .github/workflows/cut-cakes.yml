@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install rembg
-        run: pip install "rembg[cpu]" pillow
+        run: pip install "rembg[cpu,cli]" pillow
       - name: Remove backgrounds
         run: |
           mkdir -p images/cut tmp
