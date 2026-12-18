@@ -1,0 +1,44 @@
+name: Cut cake backgrounds
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/cut-cakes.yml'
+permissions:
+  contents: write
+jobs:
+  cut:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install rembg
+        run: pip install "rembg[cpu]" pillow
+      - name: Remove backgrounds
+        run: |
+          mkdir -p images/cut tmp
+          for i in 1 2 3 4 5 6; do
+            curl -sL "https://raw.githubusercontent.com/halimasiddika/aizas-cake/main/images/cake$i.jpg" -o "tmp/cake$i.jpg"
+            rembg i -m isnet-general-use "tmp/cake$i.jpg" "images/cut/cake$i.png"
+          done
+          python - <<'PY'
+          from PIL import Image
+          import os
+          for i in range(1,7):
+              p=f'images/cut/cake{i}.png'
+              im=Image.open(p)
+              bbox=im.getchannel('A').getbbox()
+              if bbox: im=im.crop(bbox)
+              im.thumbnail((800,800))
+              im.save(p, optimize=True)
+              print(p, im.size, os.path.getsize(p))
+          PY
+      - name: Commit cutouts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add images/cut
+          git diff --cached --quiet || git commit -m "Add transparent cake cutouts"
+          git push
